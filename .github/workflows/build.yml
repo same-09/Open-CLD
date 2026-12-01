@@ -22,22 +22,13 @@ jobs:
       - name: Build release
         run: cargo build --release
 
-      - name: Package
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item target/release/opencld.exe dist/
-          Compress-Archive -Path dist/opencld.exe -DestinationPath opencld-windows.zip -Force
-
       - uses: actions/upload-artifact@v4
         with:
           name: opencld-windows
-          path: |
-            dist/opencld.exe
-            opencld-windows.zip
+          path: target/release/opencld.exe
 
       - name: Release (hanya kalau push tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: opencld-windows.zip
+          files: target/release/opencld.exe
