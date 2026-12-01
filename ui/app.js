@@ -51,7 +51,7 @@
     $("maxTries").value = c.max_tries;
     $("saveWait").value = c.save_wait;
     $("gapBetween").value = c.gap_between;
-    $("closeMode").value = c.close_mode;
+    $("closeMode").value = c.close_mode === "none" ? "none" : "tab";
     $("hideOnRun").checked = c.hide_on_run;
     $("closeLoggedOut").checked = c.close_logged_out !== false;
     state.selected = new Set(c.selected || []);
@@ -334,6 +334,30 @@
     send("stop");
     $("runSub").textContent = "Menghentikan…";
   });
+
+  // ----- top bar: tarik jendela, min / max / tutup ke tray -----
+  (function () {
+    const bar = $("topbar");
+    let down = null;
+    bar.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || e.target.closest("[data-no-drag]")) return;
+      down = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!down) return;
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) {
+        down = null;
+        send("drag");
+      }
+    });
+    window.addEventListener("mouseup", () => (down = null));
+    bar.addEventListener("dblclick", (e) => {
+      if (!e.target.closest("[data-no-drag]")) send("maximize");
+    });
+    $("wcMin").addEventListener("click", () => send("minimize"));
+    $("wcMax").addEventListener("click", () => send("maximize"));
+    $("wcClose").addEventListener("click", () => send("hide"));
+  })();
 
   $("btnHide").addEventListener("click", () => send("hide"));
   $("btnQuit").addEventListener("click", () => send("quit"));

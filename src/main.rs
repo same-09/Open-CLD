@@ -147,6 +147,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_title("OpenCLD")
         .with_inner_size(LogicalSize::new(980.0, 720.0))
         .with_min_inner_size(LogicalSize::new(760.0, 560.0))
+        .with_decorations(false) // top bar dibuat sendiri di HTML (gaya Liner)
         .with_window_icon(win_icon)
         .with_visible(!start_hidden)
         .build(&event_loop)?;
@@ -359,6 +360,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     "stop" => runner.cancel.store(true, Ordering::SeqCst),
                     "hide" => window.set_visible(false),
+                    // top bar custom: tarik, minimize, maximize
+                    "drag" => {
+                        let _ = window.drag_window();
+                    }
+                    "minimize" => window.set_minimized(true),
+                    "maximize" => window.set_maximized(!window.is_maximized()),
                     "quit" => {
                         runner.cancel.store(true, Ordering::SeqCst);
                         *control_flow = ControlFlow::Exit;

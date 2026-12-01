@@ -68,34 +68,127 @@ fn current_url(e: &mut Enigo, clip: &mut arboard::Clipboard) -> Result<String, S
     Ok(url)
 }
 
-/// URL tanda belum login: halaman login, logout, atau keluar dari claude.ai
-fn is_logged_out(url: &str) -> bool {
+/// Jenis halaman di tab aktif.
+#[derive(PartialEq, Clone, Copy)]
+enum Page {
+    /// halaman login Claude (belum login)
+    Login,
+    /// halaman Claude lain (new, recents, projects, ...)
+    Claude,
+    /// chat Claude yang sudah ada (/chat/...)
+    Chat,
+    /// bukan Claude (tab lain, jangan disentuh)
+    Other,
+    /// gagal baca URL
+    Unknown,
+}
+
+fn classify(url: &str) -> Page {
     let u = url.trim().to_lowercase();
     if u.is_empty() {
-        return false; // gagal baca URL, jangan asal tutup
+        return Page::Unknown;
     }
-    u.contains("/login")
-        || u.contains("/logout")
-        || u.contains("/magic-link")
-        || u.contains("accounts.google.com")
-        || !u.contains("claude.ai")
+    if !u.contains("claude.ai") {
+        return Page::Other;
+    }
+    if u.contains("/login") || u.contains("/logout") || u.contains("/magic-link") {
+        Page::Login
+    } else if u.contains("/chat/") {
+        Page::Chat
+    } else {
+        Page::Claude
+    }
 }
 
-/// Tutup browser karena belum login. Kalau mode tutup = "none", tetap tutup tab.
+/// Tab Claude yang bukan "claude new" (mis. sisa sesi lama) perlu diarahkan ke URL awal.
+fn needs_nav(url: &str) -> bool {
+    let u = url.trim().to_lowercase();
+    u.contains("claude.ai") && !u.contains("/new")
+}
+
+/// Ganti URL tab aktif: Ctrl+L, ketik URL, Enter.
+fn navigate(e: &mut Enigo, url: &str) -> Result<(), String> {
+    let err = |x: enigo::InputError| x.to_string();
+    combo(e, &[ctrl()], Key::Unicode('l'))?;
+    pause_ms(300);
+    e.text(url).map_err(err)?;
+    pause_ms(200);
+    // buang saran auto-complete di address bar sebelum Enter
+    e.key(Key::Delete, Direction::Click).map_err(err)?;
+    e.key(Key::Return, Direction::Click).map_err(err)?;
+    Ok(())
+}
+
+/// Browser ini sudah jalan sebelum kita buka profile? (cek nama proses)
+fn browser_running(exe: &std::path::Path) -> bool {
+    let name = match exe.file_name().and_then(|n| n.to_str()) {
+        Some(n) => n.to_string(),
+        None => return false,
+    };
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const NO_WINDOW: u32 = 0x0800_0000;
+        let filter = format!("IMAGENAME eq {name}");
+        match Command::new("tasklist")
+            .args(["/FI", filter.as_str(), "/NH"])
+            .creation_flags(NO_WINDOW)
+            .output()
+        {
+            Ok(o) => String::from_utf8_lossy(&o.stdout)
+                .to_lowercase()
+                .contains(&name.to_lowercase()),
+            Err(_) => false,
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let base = name.trim_end_matches(".exe").to_string();
+        Command::new("pgrep")
+            .args(["-x", base.as_str()])
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+    }
+}
+
+/// Tutup HANYA tab aktif (Ctrl+W). Window dan tab lain tidak pernah disentuh:
+/// kalau tab ini satu-satunya di window, window tutup sendiri.
+fn close_tab(e: &mut Enigo) -> Result<(), String> {
+    combo(e, &[ctrl()], Key::Unicode('w'))
+}
+
+/// Belum login: tutup tab Claude. Kalau fitur dimatikan, ikut pengaturan tutup biasa.
 fn close_logged_out(e: &mut Enigo, cfg: &Config) -> Result<(), String> {
-    if !cfg.close_logged_out {
-        return close_tab(e, &cfg.close_mode);
+    if cfg.close_logged_out || cfg.close_mode != "none" {
+        close_tab(e)
+    } else {
+        Ok(())
     }
-    let mode = if cfg.close_mode == "none" { "tab" } else { cfg.close_mode.as_str() };
-    close_tab(e, mode)
 }
 
-fn close_tab(e: &mut Enigo, mode: &str) -> Result<(), String> {
-    match mode {
-        "window" => combo(e, &[ctrl(), Key::Shift], Key::Unicode('w')),
-        "none" => Ok(()),
-        _ => combo(e, &[ctrl()], Key::Unicode('w')),
+/// Setelah pesan terkirim.
+fn close_after_send(
+    e: &mut Enigo,
+    cfg: &Config,
+    was_running: bool,
+    reused: bool,
+    emit: &Emit,
+    p: &Profile,
+) -> Result<(), String> {
+    if cfg.close_mode == "none" {
+        return Ok(());
     }
+    if was_running && reused {
+        // browser sudah terbuka dari awal dan tab Claude-nya milik user: biarkan
+        log(
+            emit,
+            "info",
+            format!("{}: browser sudah terbuka dan tab Claude lama dipakai, dibiarkan", label(p)),
+        );
+        return Ok(());
+    }
+    close_tab(e)
 }
 
 #[derive(PartialEq)]
@@ -115,6 +208,8 @@ fn do_profile(
     emit: &Emit,
     cancel: &AtomicBool,
 ) -> Result<Outcome, String> {
+    // browser sudah terbuka dari awal? (menentukan apakah tab lama boleh ditutup)
+    let was_running = browser_running(exe);
     status(emit, &p.dir, "running", "membuka browser");
     Command::new(exe)
         .arg(format!("--profile-directory={}", p.dir))
@@ -122,24 +217,48 @@ fn do_profile(
         .spawn()
         .map_err(|x| format!("gagal buka browser: {x}"))?;
 
-    // Cek halaman berkali-kali selama load: kalau diarahkan ke login, langsung tutup
-    let started = Instant::now();
-    let first = cfg.load_wait.min(2);
-    if sleep_cancel(first, cancel) {
+    // Cek halaman berkali-kali selama load
+    let mut started = Instant::now();
+    let mut reused = false; // true = tab Claude lama dipakai ulang (bukan tab baru kita)
+    let mut navigated = false;
+    let mut page = Page::Unknown;
+    if sleep_cancel(cfg.load_wait.min(2), cancel) {
         return Ok(Outcome::Cancelled);
     }
     loop {
         let url = current_url(e, clip)?;
-        if is_logged_out(&url) {
-            status(emit, &p.dir, "skip", "belum login ke Claude");
-            log(
-                emit,
-                "warn",
-                format!("{}: belum login ke Claude (URL: {}), browser ditutup", label(p), url.trim()),
-            );
-            pause_ms(300);
-            close_logged_out(e, cfg)?;
-            return Ok(Outcome::NotLoggedIn);
+        page = classify(&url);
+        match page {
+            // belum login: langsung tutup tab Claude
+            Page::Login => {
+                status(emit, &p.dir, "skip", "belum login ke Claude");
+                log(
+                    emit,
+                    "warn",
+                    format!("{}: belum login ke Claude (URL: {}), tab ditutup", label(p), url.trim()),
+                );
+                pause_ms(300);
+                close_logged_out(e, cfg)?;
+                return Ok(Outcome::NotLoggedIn);
+            }
+            // sudah ada tab Claude (sisa sesi / chat lama): ganti URL-nya ke claude new
+            Page::Claude | Page::Chat if needs_nav(&url) && !navigated => {
+                navigated = true;
+                reused = true;
+                status(emit, &p.dir, "running", "ganti tab Claude lama ke claude new");
+                log(
+                    emit,
+                    "info",
+                    format!("{}: tab Claude lama ditemukan, URL diganti ke {}", label(p), cfg.url),
+                );
+                navigate(e, &cfg.url)?;
+                started = Instant::now();
+                if sleep_cancel(1, cancel) {
+                    return Ok(Outcome::Cancelled);
+                }
+                continue;
+            }
+            _ => {}
         }
         if started.elapsed() >= Duration::from_secs(cfg.load_wait) {
             break;
@@ -147,6 +266,16 @@ fn do_profile(
         if sleep_cancel(1, cancel) {
             return Ok(Outcome::Cancelled);
         }
+    }
+
+    // Tab aktif bukan Claude: jangan ketik apa-apa dan jangan tutup tab itu
+    if page == Page::Other {
+        log(
+            emit,
+            "error",
+            format!("{}: tab aktif bukan Claude, dilewati (tab tidak disentuh)", label(p)),
+        );
+        return Ok(Outcome::Failed);
     }
 
     // Ketik pesan SEKALI supaya tidak jadi "hihi"
@@ -170,20 +299,23 @@ fn do_profile(
             return Ok(Outcome::Cancelled);
         }
         let url = current_url(e, clip)?;
-        if is_logged_out(&url) {
-            status(emit, &p.dir, "skip", "belum login ke Claude");
-            log(emit, "warn", format!("{}: diarahkan ke login, browser ditutup", label(p)));
-            pause_ms(300);
-            close_logged_out(e, cfg)?;
-            return Ok(Outcome::NotLoggedIn);
-        }
-        if url.contains("/chat/") {
-            // chat sudah jadi = pesan terkirim
-            if sleep_cancel(cfg.save_wait, cancel) {
-                return Ok(Outcome::Cancelled);
+        match classify(&url) {
+            Page::Login => {
+                status(emit, &p.dir, "skip", "belum login ke Claude");
+                log(emit, "warn", format!("{}: diarahkan ke login, tab ditutup", label(p)));
+                pause_ms(300);
+                close_logged_out(e, cfg)?;
+                return Ok(Outcome::NotLoggedIn);
             }
-            close_tab(e, &cfg.close_mode)?;
-            return Ok(Outcome::Sent);
+            // chat sudah jadi = pesan terkirim
+            Page::Chat => {
+                if sleep_cancel(cfg.save_wait, cancel) {
+                    return Ok(Outcome::Cancelled);
+                }
+                close_after_send(e, cfg, was_running, reused, emit, p)?;
+                return Ok(Outcome::Sent);
+            }
+            _ => {}
         }
     }
     Ok(Outcome::Failed)
@@ -272,7 +404,7 @@ pub fn run(cfg: Config, cancel: Arc<AtomicBool>, emit: Emit) {
             Ok(Outcome::Sent) => {
                 ok += 1;
                 status(&emit, &p.dir, "ok", "terkirim");
-                log(&emit, "ok", format!("{}: terkirim, browser ditutup", label(p)));
+                log(&emit, "ok", format!("{}: terkirim", label(p)));
             }
             Ok(Outcome::NotLoggedIn) => skip += 1,
             Ok(Outcome::Failed) => {

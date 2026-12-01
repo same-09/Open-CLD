@@ -25,6 +25,14 @@ cargo build --release
 ```
 Hasil: `target\release\opencld.exe`. Butuh Rust + WebView2 (sudah ada di Windows 10/11).
 
+## Aturan buka dan tutup tab
+
+- Ada tab Claude lama di browser (sisa sesi atau chat lama): URL tab itu diganti ke claude new, lalu pesan dikirim di situ.
+- Browser sudah terbuka dari awal dan tab Claude lama dipakai ulang: setelah terkirim, tab dibiarkan terbuka.
+- Selain itu, setelah terkirim hanya tab Claude yang ditutup (Ctrl+W). Window dan tab lain tidak pernah ditutup. Kalau tab itu satu-satunya di window, window tutup sendiri.
+- Belum login (diarahkan ke login): tab Claude ditutup, profile dilewati.
+- Kalau tab aktif ternyata bukan Claude: dilewati, tab tidak disentuh.
+
 ## Pasang (setup)
 
 Jalankan `OpenCLD-Setup.exe` (atau `opencld.exe` dari mana saja). Kalau belum terpasang, muncul wizard setup (UI HTML/CSS di `ui/setup.*`):

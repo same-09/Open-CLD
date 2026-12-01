@@ -295,6 +295,7 @@ pub fn run_window() -> Result<(), Box<dyn Error>> {
         .with_title("Pasang OpenCLD")
         .with_inner_size(LogicalSize::new(760.0, 620.0))
         .with_resizable(false)
+        .with_decorations(false) // top bar dibuat sendiri di HTML (gaya Liner)
         .with_window_icon(win_icon)
         .build(&event_loop)?;
 
@@ -386,6 +387,10 @@ pub fn run_window() -> Result<(), Box<dyn Error>> {
                         *control_flow = ControlFlow::Exit;
                     }
                     "close" => *control_flow = ControlFlow::Exit,
+                    "drag" => {
+                        let _ = window.drag_window();
+                    }
+                    "minimize" => window.set_minimized(true),
                     _ => {}
                 }
             }

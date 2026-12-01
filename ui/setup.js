@@ -94,5 +94,23 @@
   $("btnClose").addEventListener("click", () => send("close"));
   $("btnFailClose").addEventListener("click", () => send("close"));
 
+  // top bar: tarik jendela, minimize, tutup
+  (function () {
+    let down = null;
+    $("dragstrip").addEventListener("mousedown", (e) => {
+      if (e.button === 0) down = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!down) return;
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) {
+        down = null;
+        send("drag");
+      }
+    });
+    window.addEventListener("mouseup", () => (down = null));
+    $("wcMin").addEventListener("click", () => send("minimize"));
+    $("wcClose").addEventListener("click", () => send("close"));
+  })();
+
   send("init");
 })();
