@@ -68,6 +68,28 @@ fn current_url(e: &mut Enigo, clip: &mut arboard::Clipboard) -> Result<String, S
     Ok(url)
 }
 
+/// URL tanda belum login: halaman login, logout, atau keluar dari claude.ai
+fn is_logged_out(url: &str) -> bool {
+    let u = url.trim().to_lowercase();
+    if u.is_empty() {
+        return false; // gagal baca URL, jangan asal tutup
+    }
+    u.contains("/login")
+        || u.contains("/logout")
+        || u.contains("/magic-link")
+        || u.contains("accounts.google.com")
+        || !u.contains("claude.ai")
+}
+
+/// Tutup browser karena belum login. Kalau mode tutup = "none", tetap tutup tab.
+fn close_logged_out(e: &mut Enigo, cfg: &Config) -> Result<(), String> {
+    if !cfg.close_logged_out {
+        return close_tab(e, &cfg.close_mode);
+    }
+    let mode = if cfg.close_mode == "none" { "tab" } else { cfg.close_mode.as_str() };
+    close_tab(e, mode)
+}
+
 fn close_tab(e: &mut Enigo, mode: &str) -> Result<(), String> {
     match mode {
         "window" => combo(e, &[ctrl(), Key::Shift], Key::Unicode('w')),
@@ -100,22 +122,31 @@ fn do_profile(
         .spawn()
         .map_err(|x| format!("gagal buka browser: {x}"))?;
 
-    if sleep_cancel(cfg.load_wait, cancel) {
+    // Cek halaman berkali-kali selama load: kalau diarahkan ke login, langsung tutup
+    let started = Instant::now();
+    let first = cfg.load_wait.min(2);
+    if sleep_cancel(first, cancel) {
         return Ok(Outcome::Cancelled);
     }
-
-    // Cek halaman: kalau belum login, lewati
-    let url = current_url(e, clip)?;
-    if url.contains("/login") || url.contains("/logout") || !url.contains("claude.ai") {
-        status(emit, &p.dir, "skip", "belum login ke Claude");
-        log(
-            emit,
-            "warn",
-            format!("{}: belum login ke Claude (URL: {})", label(p), url.trim()),
-        );
-        pause_ms(500);
-        close_tab(e, &cfg.close_mode)?;
-        return Ok(Outcome::NotLoggedIn);
+    loop {
+        let url = current_url(e, clip)?;
+        if is_logged_out(&url) {
+            status(emit, &p.dir, "skip", "belum login ke Claude");
+            log(
+                emit,
+                "warn",
+                format!("{}: belum login ke Claude (URL: {}), browser ditutup", label(p), url.trim()),
+            );
+            pause_ms(300);
+            close_logged_out(e, cfg)?;
+            return Ok(Outcome::NotLoggedIn);
+        }
+        if started.elapsed() >= Duration::from_secs(cfg.load_wait) {
+            break;
+        }
+        if sleep_cancel(1, cancel) {
+            return Ok(Outcome::Cancelled);
+        }
     }
 
     // Ketik pesan SEKALI supaya tidak jadi "hihi"
@@ -139,6 +170,13 @@ fn do_profile(
             return Ok(Outcome::Cancelled);
         }
         let url = current_url(e, clip)?;
+        if is_logged_out(&url) {
+            status(emit, &p.dir, "skip", "belum login ke Claude");
+            log(emit, "warn", format!("{}: diarahkan ke login, browser ditutup", label(p)));
+            pause_ms(300);
+            close_logged_out(e, cfg)?;
+            return Ok(Outcome::NotLoggedIn);
+        }
         if url.contains("/chat/") {
             // chat sudah jadi = pesan terkirim
             if sleep_cancel(cfg.save_wait, cancel) {

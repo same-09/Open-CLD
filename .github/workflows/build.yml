@@ -22,13 +22,21 @@ jobs:
       - name: Build release
         run: cargo build --release
 
+      - name: Salin jadi OpenCLD-Setup.exe (exe yang sama, tampil wizard kalau belum terpasang)
+        shell: pwsh
+        run: Copy-Item target/release/opencld.exe target/release/OpenCLD-Setup.exe
+
       - uses: actions/upload-artifact@v4
         with:
           name: opencld-windows
-          path: target/release/opencld.exe
+          path: |
+            target/release/OpenCLD-Setup.exe
+            target/release/opencld.exe
 
       - name: Release (hanya kalau push tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: target/release/opencld.exe
+          files: |
+            target/release/OpenCLD-Setup.exe
+            target/release/opencld.exe

@@ -4,6 +4,7 @@ mod automation;
 mod config;
 mod profiles;
 mod schedule;
+mod setup;
 
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -27,9 +28,9 @@ enum UserEvent {
     Tick,
 }
 
-// ---------- ikon (cincin putih di kotak indigo, dibuat lewat kode) ----------
+// ---------- ikon (cincin gelap di kotak abu terang, gaya Liner, dibuat lewat kode) ----------
 
-fn icon_rgba() -> (Vec<u8>, u32, u32) {
+pub(crate) fn icon_rgba() -> (Vec<u8>, u32, u32) {
     const N: u32 = 64;
     let mut px = vec![0u8; (N * N * 4) as usize];
     let radius = 14.0f32;
@@ -52,9 +53,9 @@ fn icon_rgba() -> (Vec<u8>, u32, u32) {
             let white = (13.0..=20.0).contains(&d);
             let i = ((y * N + x) * 4) as usize;
             if white {
-                px[i..i + 4].copy_from_slice(&[255, 255, 255, 255]);
+                px[i..i + 4].copy_from_slice(&[10, 10, 10, 255]);
             } else {
-                px[i..i + 4].copy_from_slice(&[94, 106, 210, 255]);
+                px[i..i + 4].copy_from_slice(&[217, 217, 221, 255]);
             }
         }
     }
@@ -124,7 +125,17 @@ fn start_run(proxy: &EventLoopProxy<UserEvent>, runner: &Runner, cfg: config::Co
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let start_hidden = std::env::args().any(|a| a == "--tray");
+    let args: Vec<String> = std::env::args().collect();
+    // hapus instalasi (dari daftar Apps Windows)
+    if args.iter().any(|a| a == "--uninstall") {
+        setup::uninstall();
+        return Ok(());
+    }
+    // exe belum terpasang: tampil wizard setup (HTML/CSS)
+    if setup::should_show(&args) {
+        return setup::run_window();
+    }
+    let start_hidden = args.iter().any(|a| a == "--tray");
 
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();

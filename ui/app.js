@@ -14,7 +14,7 @@
     times: [],
   };
 
-  const COLORS = ["#5e6ad2", "#4ea7fc", "#9b6bdf", "#3fae7a", "#d6a23a", "#d9577f", "#4fb3c8"];
+  const COLORS = ["#6b6f8f", "#4f86b8", "#8a6bb8", "#4e9a78", "#b8923f", "#b8587a", "#4e98a8"];
   const STATUS_TEXT = { pending: "antri", running: "jalan", ok: "terkirim", skip: "lewat", fail: "gagal" };
 
   // ---------- config <-> form ----------
@@ -34,6 +34,7 @@
       gap_between: num("gapBetween", 2),
       close_mode: $("closeMode").value,
       hide_on_run: $("hideOnRun").checked,
+      close_logged_out: $("closeLoggedOut").checked,
       selected: Array.from(state.selected),
       schedule_enabled: $("schedOn").checked,
       schedule_times: state.times.slice(),
@@ -52,6 +53,7 @@
     $("gapBetween").value = c.gap_between;
     $("closeMode").value = c.close_mode;
     $("hideOnRun").checked = c.hide_on_run;
+    $("closeLoggedOut").checked = c.close_logged_out !== false;
     state.selected = new Set(c.selected || []);
     $("schedOn").checked = !!c.schedule_enabled;
     $("autostart").checked = !!c.autostart;
@@ -154,7 +156,6 @@
       const cb = document.createElement("input");
       cb.type = "checkbox";
       cb.checked = state.selected.has(p.dir);
-      cb.style.accentColor = "#5e6ad2";
 
       const av = document.createElement("div");
       av.className = "avatar";
@@ -356,7 +357,7 @@
 
   // simpan otomatis saat pengaturan diubah
   document
-    .querySelectorAll(".view input[type=text], .view input[type=number], #closeMode, #hideOnRun, #autostart")
+    .querySelectorAll(".view input[type=text], .view input[type=number], #closeMode, #hideOnRun, #closeLoggedOut, #autostart")
     .forEach((el) => el.addEventListener("change", () => send("save", { config: readForm() })));
 
   // ---------- navigasi (sidebar + tombol 1-4) ----------

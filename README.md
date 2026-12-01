@@ -8,15 +8,15 @@ Untuk tiap profile browser yang dipilih:
 3. Cek URL jadi `/chat/...` (artinya terkirim). Belum? Enter lagi, sampai batas coba.
 4. Terkirim, maka tutup tab (atau window). Lanjut profile berikutnya.
 
-Profile belum login ke Claude akan dilewati. Gagal kirim, browser TIDAK ditutup.
+Profile belum login ke Claude (diarahkan ke halaman login) langsung ditutup dan dilewati. Bisa dimatikan di Pengaturan > Perilaku. Gagal kirim, browser TIDAK ditutup.
 
 ## Build di GitHub
 
 1. Buat repo, upload semua isi folder ini.
 2. Push ke branch `main`. Tab **Actions** jalan otomatis (atau klik "Run workflow").
-3. Selesai, buka run itu, unduh artifact **opencld-windows**.
+3. Selesai, buka run itu, unduh artifact **opencld-windows** (berisi `opencld.exe`).
 
-Mau rilis: `git tag v0.1.0 && git push --tags` — zip masuk ke GitHub Releases.
+Mau rilis: `git tag v0.1.0 && git push --tags` — `opencld.exe` masuk ke GitHub Releases.
 
 ## Build lokal (Windows)
 
@@ -25,9 +25,23 @@ cargo build --release
 ```
 Hasil: `target\release\opencld.exe`. Butuh Rust + WebView2 (sudah ada di Windows 10/11).
 
+## Pasang (setup)
+
+Jalankan `OpenCLD-Setup.exe` (atau `opencld.exe` dari mana saja). Kalau belum terpasang, muncul wizard setup (UI HTML/CSS di `ui/setup.*`):
+
+- Salin app ke `%LOCALAPPDATA%\Programs\OpenCLD`.
+- Shortcut **Desktop** dan **Start Menu** (bisa dimatikan satu-satu).
+- Daftar di **Pengaturan > Apps**, jadi bisa dihapus dari sana (`opencld.exe --uninstall`).
+- Opsi **Mulai bersama Windows** dan **Buka setelah selesai**.
+- Tombol **Jalankan tanpa pasang** = mode portable (`opencld.exe --portable`).
+
+Pasang ulang di atas versi lama aman (file lama diganti nama jadi `opencld.exe.old`). Tutup OpenCLD yang jalan dulu kalau bisa. Hapus instalasi tidak menghapus pengaturan di `%APPDATA%\opencld`.
+
+`opencld.exe --setup` memaksa wizard tampil walau sudah terpasang.
+
 ## Pakai
 
-- Buka exe. Jendela muncul + ikon di tray (cincin putih di kotak indigo).
+- Buka exe. Jendela muncul + ikon di tray (cincin gelap di kotak abu terang).
 - Pilih browser (Chrome/Edge/Brave), centang profile, tekan **Mulai**.
 - Tombol X = sembunyi ke tray, app tetap jalan di background.
 - Klik kiri ikon tray = buka jendela. Klik kanan = menu (Jalankan, Berhenti, Keluar).
@@ -48,6 +62,10 @@ Pengaturan tersimpan di `%APPDATA%\opencld\config.json`.
 - Clipboard dipakai sebentar buat baca URL, lalu dikembalikan.
 - Jendela app disembunyikan saat jalan supaya browser di depan (bisa dimatikan di pengaturan).
 - Setiap profile harus sudah login ke claude.ai.
+
+## Tampilan
+
+UI mengikuti gaya Liner (lihat `docs/DESIGN.md` di repo Liner): warna netral, isi transparan (`fill`), dialog kaca (glass), radius 8/12/20, gerak pelan. Tema terang/gelap ikut sistem Windows.
 
 ## Font
 

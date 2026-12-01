@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pasang OpenCLD</title>
+<style>
+/*__FONTS__*/
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div class="wiz">
+
+  <!-- kiri: merek -->
+  <aside class="hero">
+    <div class="hero-glow"></div>
+    <div class="hero-logo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="5.2"/></svg></div>
+    <div class="hero-text">
+      <div class="hero-name">OpenCLD</div>
+      <div class="hero-sub">Kirim “hi” ke Claude dari tiap profile browser. Jalan tenang di tray.</div>
+    </div>
+    <div class="hero-foot"><span id="ver">v0.1.0</span></div>
+  </aside>
+
+  <!-- kanan: halaman -->
+  <main class="pane">
+
+    <!-- 1. selamat datang -->
+    <section class="page active" id="pg-welcome">
+      <div class="page-head">
+        <h1 id="ttl">Pasang OpenCLD</h1>
+        <p id="lead" class="lead">Pilih yang kamu mau, lalu tekan Pasang.</p>
+      </div>
+
+      <div class="page-body">
+        <section>
+          <h4 class="sec-label">Lokasi</h4>
+          <div class="sect">
+            <div class="srow"><div class="sl"><div class="st">Folder pasang</div><div id="dirText" class="sd path">…</div></div></div>
+          </div>
+        </section>
+
+        <section>
+          <h4 class="sec-label">Pilihan</h4>
+          <div class="sect">
+            <div class="srow"><div class="sl"><div class="st">Shortcut di Desktop</div><div class="sd">Buka app dari layar utama.</div></div><label class="switch"><input type="checkbox" id="optDesktop" checked><span class="slider"></span></label></div>
+            <div class="srow"><div class="sl"><div class="st">Shortcut di Start Menu</div><div class="sd">Cari “OpenCLD” di menu Start.</div></div><label class="switch"><input type="checkbox" id="optMenu" checked><span class="slider"></span></label></div>
+            <div class="srow"><div class="sl"><div class="st">Mulai bersama Windows</div><div class="sd">Langsung ke tray saat login.</div></div><label class="switch"><input type="checkbox" id="optAuto"><span class="slider"></span></label></div>
+            <div class="srow"><div class="sl"><div class="st">Buka setelah selesai</div></div><label class="switch"><input type="checkbox" id="optLaunch" checked><span class="slider"></span></label></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="page-foot">
+        <button id="btnPortable" class="btn ghost" title="Jalan langsung dari file ini, tanpa memasang">Jalankan tanpa pasang</button>
+        <button id="btnInstall" class="btn primary">Pasang</button>
+      </div>
+    </section>
+
+    <!-- 2. memasang -->
+    <section class="page" id="pg-run">
+      <div class="page-head">
+        <h1>Memasang…</h1>
+        <p class="lead">Sebentar saja.</p>
+      </div>
+      <div class="page-body">
+        <ul class="steps">
+          <li id="st-copy" class="step"><span class="dot"></span><span class="step-t">Menyalin file</span></li>
+          <li id="st-shortcut" class="step"><span class="dot"></span><span class="step-t">Membuat shortcut</span></li>
+          <li id="st-register" class="step"><span class="dot"></span><span class="step-t">Mendaftarkan di Windows</span></li>
+        </ul>
+        <div class="prog"><div id="progFill" class="prog-fill"></div></div>
+      </div>
+    </section>
+
+    <!-- 3. selesai -->
+    <section class="page" id="pg-done">
+      <div class="page-body center">
+        <div class="ring ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5l4.2 4.2L18.5 7.8"/></svg></div>
+        <h1>Selesai dipasang</h1>
+        <p class="lead">OpenCLD siap dipakai.</p>
+        <div id="warnBox" class="warn-box" hidden></div>
+      </div>
+      <div class="page-foot">
+        <button id="btnClose" class="btn ghost">Tutup</button>
+        <button id="btnLaunch" class="btn primary">Buka OpenCLD</button>
+      </div>
+    </section>
+
+    <!-- 4. gagal -->
+    <section class="page" id="pg-fail">
+      <div class="page-body center">
+        <div class="ring bad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></div>
+        <h1>Gagal memasang</h1>
+        <p id="failText" class="lead"></p>
+      </div>
+      <div class="page-foot">
+        <button id="btnFailClose" class="btn ghost">Tutup</button>
+        <button id="btnRetry" class="btn primary">Coba lagi</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+//__JS__
+</script>
+</body>
+</html>

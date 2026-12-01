@@ -20,6 +20,8 @@ pub struct Config {
     pub gap_between: u64,
     /// "tab" | "window" | "none"
     pub close_mode: String,
+    /// belum login ke Claude (diarahkan ke login): langsung tutup browser
+    pub close_logged_out: bool,
     /// sembunyikan window app saat jalan (supaya browser di depan)
     pub hide_on_run: bool,
     /// folder profile yang dipilih, mis. "Default", "Profile 2"
@@ -44,6 +46,7 @@ impl Default for Config {
             save_wait: 3,
             gap_between: 2,
             close_mode: "tab".into(),
+            close_logged_out: true,
             hide_on_run: true,
             selected: vec![],
             schedule_enabled: false,

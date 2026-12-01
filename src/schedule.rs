@@ -33,8 +33,15 @@ pub fn due_key(times: &[String]) -> Option<String> {
     }
 }
 
-/// Mulai bersama Windows (registry HKCU Run). Di OS lain tidak ngapa-ngapain.
+/// Mulai bersama Windows, pakai exe yang sedang jalan.
 pub fn set_autostart(on: bool) {
+    let exe = std::env::current_exe().unwrap_or_default();
+    set_autostart_path(on, &exe);
+}
+
+/// Mulai bersama Windows (registry HKCU Run) untuk exe tertentu.
+/// Dipakai setup supaya yang dijalankan adalah salinan terpasang. Di OS lain tidak ngapa-ngapain.
+pub fn set_autostart_path(on: bool, exe: &std::path::Path) {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -42,13 +49,11 @@ pub fn set_autostart(on: bool) {
         const NO_WINDOW: u32 = 0x0800_0000;
         const KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
         if on {
-            if let Ok(exe) = std::env::current_exe() {
-                let value = format!("\"{}\" --tray", exe.display());
-                let _ = Command::new("reg")
-                    .args(["add", KEY, "/v", "OpenCLD", "/t", "REG_SZ", "/d", &value, "/f"])
-                    .creation_flags(NO_WINDOW)
-                    .status();
-            }
+            let value = format!("\"{}\" --tray", exe.display());
+            let _ = Command::new("reg")
+                .args(["add", KEY, "/v", "OpenCLD", "/t", "REG_SZ", "/d", &value, "/f"])
+                .creation_flags(NO_WINDOW)
+                .status();
         } else {
             let _ = Command::new("reg")
                 .args(["delete", KEY, "/v", "OpenCLD", "/f"])
@@ -58,7 +63,7 @@ pub fn set_autostart(on: bool) {
     }
     #[cfg(not(windows))]
     {
-        let _ = on;
+        let _ = (on, exe);
     }
 }
 
