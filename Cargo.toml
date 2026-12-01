@@ -1,0 +1,22 @@
+[package]
+name = "opencld"
+version = "0.1.0"
+edition = "2021"
+description = "Buka tiap profile Chrome, kirim 'hi' ke Claude, tutup, lanjut berikutnya"
+
+[dependencies]
+wry = "0.58"
+tao = "0.38"
+tray-icon = "0.27"
+enigo = "0.6"
+arboard = "3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

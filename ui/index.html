@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenCLD</title>
+<style>
+/*__FONTS__*/
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="side">
+    <div class="ws">
+      <div class="logo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="8" cy="8" r="5.2"/></svg></div>
+      <span class="ws-name">OpenCLD</span>
+    </div>
+
+    <button id="btnCmd" class="search" title="Perintah (Ctrl+K)"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L13 13"/></svg><span>Cari…</span><kbd>Ctrl K</kbd></button>
+
+    <nav class="nav">
+      <button class="nav-item active" data-view="profiles"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13c.6-2.4 2.5-3.5 5-3.5s4.4 1.1 5 3.5"/></svg><span>Profile</span><kbd>1</kbd></button>
+      <button class="nav-item" data-view="sched"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.5"/><path d="M8 4.8V8l2.2 1.4"/></svg><span>Jadwal</span><kbd>2</kbd></button>
+      <button class="nav-item" data-view="settings"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5h7M12.5 5h1M2.5 11h1M6.5 11h7"/><circle cx="11" cy="5" r="1.5"/><circle cx="5" cy="11" r="1.5"/></svg><span>Pengaturan</span><kbd>3</kbd></button>
+      <button class="nav-item" data-view="log"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><span>Log</span><kbd>4</kbd></button>
+    </nav>
+
+    <div class="side-foot">
+      <span id="pill" class="pill idle">Siap</span>
+      <button id="btnHide" class="nav-item" title="Sembunyikan ke tray"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5l5 3 5-3M3 7l5 3 5-3L8 4 3 7z"/></svg><span>Ke tray</span></button>
+      <button id="btnQuit" class="nav-item danger" title="Keluar total"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3h-3v10h3M10 5.5L12.5 8 10 10.5M12.5 8h-6"/></svg><span>Keluar</span></button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <section class="main">
+    <header class="mbar">
+      <div class="crumb">
+        <span class="crumb-root">OpenCLD</span><span class="crumb-sep">/</span><span id="viewTitle" class="crumb-cur">Profile</span>
+      </div>
+      <div class="row gap">
+        <button id="btnStop" class="btn danger" disabled>Berhenti</button>
+        <button id="btnStart" class="btn primary">Mulai</button>
+      </div>
+      <div class="bar"><div id="barFill" class="bar-fill"></div></div>
+    </header>
+
+    <div class="runstrip">
+      <div class="run-l"><span id="runTitle" class="run-title">Belum jalan</span><span id="runSub" class="muted">Pilih profile lalu tekan Mulai.</span></div>
+      <div id="summary" class="summary"></div>
+    </div>
+
+    <div class="views">
+
+      <!-- PROFILE -->
+      <div class="view active" id="view-profiles">
+        <div class="toolbar">
+          <label class="check"><input type="checkbox" id="chkAll"> <span>Pilih semua</span></label>
+          <span id="selCount" class="muted">0 dipilih</span>
+          <span class="spacer"></span>
+          <select id="browser" class="input small">
+            <option value="chrome">Chrome</option>
+            <option value="edge">Edge</option>
+            <option value="brave">Brave</option>
+          </select>
+          <button id="btnScan" class="btn"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 3v2.5h-2.5"/></svg>Scan ulang</button>
+        </div>
+        <div id="profileList" class="plist"><div class="empty">Memuat profile…</div></div>
+        <p class="note foot-note">Jangan klik atau ketik di window lain saat jalan. App mengontrol keyboard.</p>
+      </div>
+
+      <!-- JADWAL -->
+      <div class="view" id="view-sched">
+        <div class="sect">
+          <div class="srow">
+            <div class="sl"><div class="st">Jalankan otomatis</div><div class="sd">Pada jam yang dipilih, semua profile terpilih diproses.</div></div>
+            <label class="switch" title="Nyalakan jadwal"><input type="checkbox" id="schedOn"><span class="slider"></span></label>
+          </div>
+          <div id="schedBody">
+            <div class="srow col">
+              <div id="schedList" class="chips"></div>
+              <div class="row between sched-foot">
+                <button id="btnAddTime" class="btn">+ Tambah jam</button>
+                <span id="nextRun" class="muted">Jadwal mati.</span>
+              </div>
+            </div>
+            <div class="srow">
+              <div class="sl"><div class="st">Mulai bersama Windows</div><div class="sd">Langsung ke tray saat login.</div></div>
+              <label class="switch"><input type="checkbox" id="autostart"><span class="slider"></span></label>
+            </div>
+          </div>
+        </div>
+        <p class="note">PC harus hidup dan tidak terkunci pada jam itu. App harus jalan di tray.</p>
+      </div>
+
+      <!-- PENGATURAN -->
+      <div class="view" id="view-settings">
+        <div class="sect">
+          <div class="srow"><div class="sl"><div class="st">Pesan</div><div class="sd">Teks yang diketik ke chat.</div></div><input id="message" class="input w" type="text" value="hi"></div>
+          <div class="srow"><div class="sl"><div class="st">Alamat</div><div class="sd">Halaman yang dibuka.</div></div><input id="url" class="input w" type="text" value="https://claude.ai/new"></div>
+          <div class="srow"><div class="sl"><div class="st">Tunggu load</div><div class="sd">Detik.</div></div><input id="loadWait" class="input n" type="number" min="1" max="60" value="6"></div>
+          <div class="srow"><div class="sl"><div class="st">Jeda cek terkirim</div><div class="sd">Detik.</div></div><input id="checkGap" class="input n" type="number" min="1" max="30" value="3"></div>
+          <div class="srow"><div class="sl"><div class="st">Maks coba kirim</div><div class="sd">Kali.</div></div><input id="maxTries" class="input n" type="number" min="1" max="100" value="15"></div>
+          <div class="srow"><div class="sl"><div class="st">Tunggu sebelum tutup</div><div class="sd">Detik.</div></div><input id="saveWait" class="input n" type="number" min="0" max="60" value="3"></div>
+          <div class="srow"><div class="sl"><div class="st">Jeda antar profile</div><div class="sd">Detik.</div></div><input id="gapBetween" class="input n" type="number" min="0" max="60" value="2"></div>
+          <div class="srow"><div class="sl"><div class="st">Setelah terkirim</div></div>
+            <select id="closeMode" class="input w">
+              <option value="tab">Tutup tab</option>
+              <option value="window">Tutup window</option>
+              <option value="none">Jangan tutup</option>
+            </select></div>
+          <div class="srow"><div class="sl"><div class="st">Sembunyikan jendela saat jalan</div><div class="sd">Supaya browser tampil di depan.</div></div>
+            <label class="switch"><input type="checkbox" id="hideOnRun" checked><span class="slider"></span></label></div>
+        </div>
+      </div>
+
+      <!-- LOG -->
+      <div class="view" id="view-log">
+        <div class="toolbar"><span class="muted">Aktivitas terbaru</span><span class="spacer"></span><button id="btnClear" class="btn ghost">Bersihkan</button></div>
+        <div id="logBox" class="logbox"></div>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<div id="cmd" class="cmd" hidden>
+  <div class="cmd-box" role="dialog" aria-label="Perintah">
+    <input id="cmdInput" class="cmd-input" type="text" placeholder="Ketik perintah atau cari…" autocomplete="off" spellcheck="false">
+    <div id="cmdList" class="cmd-list"></div>
+  </div>
+</div>
+
+<script>
+//__JS__
+</script>
+</body>
+</html>
