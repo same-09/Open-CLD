@@ -18,7 +18,7 @@ pub struct Config {
     pub save_wait: u64,
     /// detik jeda antar profile
     pub gap_between: u64,
-    /// "tab" = tutup tab Claude saja, "none" = jangan tutup ("window" lama dianggap "tab")
+    /// "tab" = tutup window/tab Claude (window sendiri), "none" = jangan tutup ("window" lama dianggap "tab")
     pub close_mode: String,
     /// belum login ke Claude (diarahkan ke login): langsung tutup browser
     pub close_logged_out: bool,

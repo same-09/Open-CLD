@@ -13,11 +13,11 @@
 - Workflow ikut membuat `OpenCLD-Setup.exe`.
 
 ### Buka dan tutup tab
-- Ada tab Claude lama: URL-nya diganti ke claude new, lalu pesan dikirim.
-- Belum login (diarahkan ke login): tab Claude langsung ditutup, profile dilewati. Bisa dimatikan di Pengaturan.
-- Setelah terkirim hanya tab Claude yang ditutup. Window dan tab lain tidak pernah ditutup.
-- Browser sudah terbuka dari awal dan tab Claude lama dipakai: tab dibiarkan.
-- Mode "Tutup window" dihapus.
+- Claude dibuka di window baru sendiri (`--new-window`). Setelah terkirim window itu tertutup, window dan tab sesi lama tetap.
+- Tab sisa sesi (New Tab, tab lama) jadi tab aktif: app buka window baru (`Ctrl+N`) ke claude new.
+- Ada tab Claude lama: URL-nya diganti ke claude new. Browser yang sudah terbuka dari awal: tab itu dibiarkan.
+- Belum login (`/login`, `/logout`, `/magic-link`, `/restricted`): langsung ditutup, profile dilewati. Bisa dimatikan di Pengaturan.
+- Mode lama "Tutup window" yang menutup semua tab dihapus.
 
 ### Perbaikan
-- Tab aktif bukan Claude: profile dilewati dan tab tidak disentuh (dulu bisa ikut tertutup).
+- Tab aktif bukan Claude: dulu profile dilewati dan tab itu bisa ikut tertutup. Sekarang app buka window sendiri dan tidak menyentuh tab lain.

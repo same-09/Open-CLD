@@ -27,11 +27,12 @@ Hasil: `target\release\opencld.exe`. Butuh Rust + WebView2 (sudah ada di Windows
 
 ## Aturan buka dan tutup tab
 
-- Ada tab Claude lama di browser (sisa sesi atau chat lama): URL tab itu diganti ke claude new, lalu pesan dikirim di situ.
-- Browser sudah terbuka dari awal dan tab Claude lama dipakai ulang: setelah terkirim, tab dibiarkan terbuka.
-- Selain itu, setelah terkirim hanya tab Claude yang ditutup (Ctrl+W). Window dan tab lain tidak pernah ditutup. Kalau tab itu satu-satunya di window, window tutup sendiri.
-- Belum login (diarahkan ke login): tab Claude ditutup, profile dilewati.
-- Kalau tab aktif ternyata bukan Claude: dilewati, tab tidak disentuh.
+- Claude selalu dibuka di **window baru sendiri** (`--new-window`). Tab sisa sesi lama tetap di window lama dan tidak disentuh.
+- Setelah terkirim: `Ctrl+W` di window itu. Karena isinya cuma tab Claude, window ikut tertutup.
+- Kalau setelah browser dibuka tab aktif ternyata bukan Claude (window sesi lama di depan): app buka window baru (`Ctrl+N`) ke claude new, lalu kirim dan tutup window itu.
+- Ada tab Claude lama (chat lama): URL tab itu diganti ke claude new. Kalau browser sudah terbuka dari awal, tab itu dibiarkan setelah terkirim.
+- Belum login (`/login`, `/logout`, `/magic-link`, `/restricted`): window/tab Claude ditutup, profile dilewati.
+- Kalau halaman Claude tetap tidak muncul: profile dilewati, tidak ada yang ditutup.
 
 ## Pasang (setup)
 

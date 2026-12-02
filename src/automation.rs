@@ -77,6 +77,8 @@ enum Page {
     Claude,
     /// chat Claude yang sudah ada (/chat/...)
     Chat,
+    /// New Tab kosong (sisa sesi / halaman awal browser)
+    NewTab,
     /// bukan Claude (tab lain, jangan disentuh)
     Other,
     /// gagal baca URL
@@ -88,10 +90,22 @@ fn classify(url: &str) -> Page {
     if u.is_empty() {
         return Page::Unknown;
     }
+    if u.starts_with("chrome://newtab")
+        || u.starts_with("chrome://new-tab-page")
+        || u.starts_with("edge://newtab")
+        || u.starts_with("brave://newtab")
+        || u.starts_with("about:blank")
+    {
+        return Page::NewTab;
+    }
     if !u.contains("claude.ai") {
         return Page::Other;
     }
-    if u.contains("/login") || u.contains("/logout") || u.contains("/magic-link") {
+    if u.contains("/login")
+        || u.contains("/logout")
+        || u.contains("/magic-link")
+        || u.contains("/restricted")
+    {
         Page::Login
     } else if u.contains("/chat/") {
         Page::Chat
@@ -152,8 +166,8 @@ fn browser_running(exe: &std::path::Path) -> bool {
     }
 }
 
-/// Tutup HANYA tab aktif (Ctrl+W). Window dan tab lain tidak pernah disentuh:
-/// kalau tab ini satu-satunya di window, window tutup sendiri.
+/// Tutup tab aktif (Ctrl+W). Claude dibuka di window sendiri (--new-window / Ctrl+N), jadi tab ini
+/// satu-satunya di window itu dan window ikut tertutup. Window sesi lama tidak tersentuh.
 fn close_tab(e: &mut Enigo) -> Result<(), String> {
     combo(e, &[ctrl()], Key::Unicode('w'))
 }
@@ -213,6 +227,7 @@ fn do_profile(
     status(emit, &p.dir, "running", "membuka browser");
     Command::new(exe)
         .arg(format!("--profile-directory={}", p.dir))
+        .arg("--new-window") // Claude di window sendiri: window sesi lama tidak ikut tertutup
         .arg(&cfg.url)
         .spawn()
         .map_err(|x| format!("gagal buka browser: {x}"))?;
@@ -221,6 +236,7 @@ fn do_profile(
     let mut started = Instant::now();
     let mut reused = false; // true = tab Claude lama dipakai ulang (bukan tab baru kita)
     let mut navigated = false;
+    let mut opened_tab = false; // true = kita buka window baru sendiri karena tab aktif bukan Claude
     let mut page = Page::Unknown;
     if sleep_cancel(cfg.load_wait.min(2), cancel) {
         return Ok(Outcome::Cancelled);
@@ -261,6 +277,29 @@ fn do_profile(
             _ => {}
         }
         if started.elapsed() >= Duration::from_secs(cfg.load_wait) {
+            // Tab aktif bukan Claude (mis. tab sisa sesi: New Tab, Wispbyte, dll).
+            // Jangan pakai tab itu: buka window baru milik kita ke claude new.
+            if matches!(page, Page::Other | Page::NewTab) && !opened_tab {
+                opened_tab = true;
+                status(emit, &p.dir, "running", "buka window Claude baru");
+                log(
+                    emit,
+                    "info",
+                    format!(
+                        "{}: tab aktif bukan Claude (sisa sesi), buka window baru ke {}",
+                        label(p),
+                        cfg.url
+                    ),
+                );
+                combo(e, &[ctrl()], Key::Unicode('n'))?;
+                pause_ms(700);
+                navigate(e, &cfg.url)?;
+                started = Instant::now();
+                if sleep_cancel(1, cancel) {
+                    return Ok(Outcome::Cancelled);
+                }
+                continue;
+            }
             break;
         }
         if sleep_cancel(1, cancel) {
@@ -268,12 +307,12 @@ fn do_profile(
         }
     }
 
-    // Tab aktif bukan Claude: jangan ketik apa-apa dan jangan tutup tab itu
-    if page == Page::Other {
+    // Masih bukan Claude walau sudah buka tab baru: jangan ketik apa-apa dan jangan tutup apa-apa
+    if matches!(page, Page::Other | Page::NewTab) {
         log(
             emit,
             "error",
-            format!("{}: tab aktif bukan Claude, dilewati (tab tidak disentuh)", label(p)),
+            format!("{}: halaman Claude tidak muncul, dilewati (tidak ada yang ditutup)", label(p)),
         );
         return Ok(Outcome::Failed);
     }
