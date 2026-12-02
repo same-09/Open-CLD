@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.5
+
+- **Notifikasi update berisi catatan versi.** Saat ada versi baru, muncul notifikasi kaca di pojok kanan bawah berisi apa yang baru, dengan tombol "Lihat dan pasang" atau "Nanti". Muncul sekali per versi. Catatan yang sama tampil di Pengaturan > Pembaruan.
+- Catatan rilis di GitHub Releases sekarang diambil dari `CHANGELOG.md`. Kalau isi Release kosong atau cuma nama versi, app mengambil catatannya langsung dari `CHANGELOG.md` di repo.
+
+## 0.1.4
+
+- **Satu instance saja.** OpenCLD tidak bisa dibuka dua kali. Kalau dibuka lagi, jendela yang sudah jalan langsung tampil. Start otomatis di tray tidak memunculkan jendela.
+- **Update di dalam app, tanpa buka browser.** Pengaturan > Pembaruan: cek rilis GitHub, unduh dengan progres, ganti exe, jalan ulang sendiri. Cek otomatis diam-diam 3 detik setelah app dibuka. Titik merah muncul di menu Pengaturan kalau ada versi baru.
+- Workflow menanam nama repo (`OPENCLD_REPO`) ke exe, jadi tidak perlu diatur manual.
+
 ## 0.1.3
 
 ### Tampilan (gaya Liner)

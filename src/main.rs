@@ -5,6 +5,8 @@ mod config;
 mod profiles;
 mod schedule;
 mod setup;
+mod single;
+mod update;
 
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -136,6 +138,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return setup::run_window();
     }
     let start_hidden = args.iter().any(|a| a == "--tray");
+    let after_update = args.iter().any(|a| a == "--updated");
+
+    // satu instance saja: kalau sudah ada yang jalan, minta dia tampil lalu keluar
+    // (start otomatis di tray tidak memunculkan jendela yang lama)
+    let single_guard = single::acquire(!start_hidden, after_update);
+    if let single::Guard::Other = single_guard {
+        return Ok(());
+    }
 
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
@@ -151,6 +161,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_window_icon(win_icon)
         .with_visible(!start_hidden)
         .build(&event_loop)?;
+
+    if let single::Guard::First(listener) = single_guard {
+        let sp = proxy.clone();
+        single::serve(listener, move || {
+            let _ = sp.send_event(UserEvent::Tray("show"));
+        });
+    }
 
     // ----- webview -----
     let ipc_proxy = proxy.clone();
@@ -345,7 +362,38 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                 };
                 match msg["cmd"].as_str().unwrap_or("") {
-                    "init" => send_profiles(&proxy, &mut cfg),
+                    "init" => {
+                        send_profiles(&proxy, &mut cfg);
+                        to_ui(
+                            &proxy,
+                            json!({ "type": "update", "state": "idle",
+                                    "current": env!("CARGO_PKG_VERSION"),
+                                    "repo": update::repo().is_some() }),
+                        );
+                    }
+                    "update_check" => {
+                        let p = proxy.clone();
+                        update::check_async(
+                            move |v| to_ui(&p, v),
+                            msg["silent"].as_bool().unwrap_or(false),
+                        );
+                    }
+                    "update_install" => {
+                        if runner.running.load(Ordering::SeqCst) {
+                            to_ui(
+                                &proxy,
+                                json!({ "type": "update", "state": "error",
+                                        "current": env!("CARGO_PKG_VERSION"),
+                                        "text": "Tunggu proses kirim selesai dulu." }),
+                            );
+                        } else {
+                            let p = proxy.clone();
+                            let q = proxy.clone();
+                            update::install_async(move |v| to_ui(&p, v), move || {
+                                let _ = q.send_event(UserEvent::Tray("quit"));
+                            });
+                        }
+                    }
                     "scan" => {
                         apply_cfg(&mut cfg, &msg);
                         send_profiles(&proxy, &mut cfg);

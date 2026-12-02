@@ -88,6 +88,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { height: 100%; }
 body {
   margin: 0; background: var(--bg-canvas); color: var(--text-primary);
@@ -386,3 +387,26 @@ input[type=checkbox]:disabled { opacity: .5; cursor: not-allowed; }
   .pill.run::before, .badge.running { animation: none; }
   * { transition-duration: 1ms !important; }
 }
+
+/* ===== pembaruan ===== */
+.nav-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+.prog { flex: 1; height: 3px; border-radius: 3px; background: var(--fill-hover); overflow: hidden; }
+.prog-fill { height: 100%; width: 0; background: var(--text-primary); opacity: .75; transition: width .3s var(--ease); }
+#updProgRow { padding-top: 0; min-height: 0; padding-bottom: 14px; }
+.upd-notes { white-space: pre-wrap; max-height: 150px; overflow-y: auto; line-height: 18px; }
+#updNotesRow { padding-top: 0; min-height: 0; padding-bottom: 12px; }
+
+/* ===== notifikasi update (toast kaca, gaya Liner) ===== */
+.toast {
+  position: fixed; right: 20px; bottom: 20px; z-index: 60; width: 340px; padding: 16px 16px 12px;
+  display: flex; flex-direction: column; gap: 8px; border-radius: var(--r-panel);
+  background: var(--surface-glass); backdrop-filter: blur(40px) saturate(1.5); -webkit-backdrop-filter: blur(40px) saturate(1.5);
+  box-shadow: 0 0 0 1px var(--border-alpha-14), 0 18px 48px rgba(0, 0, 0, .3);
+  animation: toast-in .3s var(--ease);
+}
+.toast-title { font-size: var(--t-label); font-weight: 600; letter-spacing: -.005em; color: var(--text-primary); }
+.toast-body { font-size: var(--t-caption); line-height: 18px; color: var(--text-secondary); white-space: pre-wrap; max-height: 120px; overflow-y: auto; }
+.toast-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.toast-actions .btn { height: 32px; padding: 0 12px; font-size: 13px; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }

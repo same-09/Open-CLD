@@ -20,6 +20,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Build release
+        env:
+          OPENCLD_REPO: ${{ github.repository }} # dipakai fitur update di dalam app
         run: cargo build --release
 
       - name: Salin jadi OpenCLD-Setup.exe (exe yang sama, tampil wizard kalau belum terpasang)
@@ -33,10 +35,29 @@ jobs:
             target/release/OpenCLD-Setup.exe
             target/release/opencld.exe
 
+      - name: Ambil catatan rilis dari CHANGELOG.md (bagian versi tag ini)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $ver = "${{ github.ref_name }}".TrimStart('v')
+          $out = @()
+          $on = $false
+          foreach ($l in (Get-Content CHANGELOG.md -Encoding UTF8)) {
+            if ($l -match '^##\s+(\S+)\s*$') {
+              if ($on) { break }
+              if ($Matches[1] -eq $ver) { $on = $true }
+              continue
+            }
+            if ($on) { $out += $l }
+          }
+          if (-not $out) { $out = @("Rilis $ver") }
+          ($out -join "`n").Trim() | Set-Content release-notes.md -Encoding UTF8
+
       - name: Release (hanya kalau push tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          body_path: release-notes.md
           files: |
             target/release/OpenCLD-Setup.exe
             target/release/opencld.exe

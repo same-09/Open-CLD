@@ -274,6 +274,9 @@
   // ---------- pesan dari Rust ----------
   window.onBackend = function (m) {
     switch (m.type) {
+      case "update":
+        onUpdate(m);
+        break;
       case "config":
         state.config = m.config;
         fillForm(m.config);
@@ -333,6 +336,104 @@
   $("btnStop").addEventListener("click", () => {
     send("stop");
     $("runSub").textContent = "Menghentikan…";
+  });
+
+  // ----- pembaruan di dalam app -----
+  let updBusy = false;
+  let toastedVer = "";
+
+  // markdown sederhana jadi teks biasa
+  function cleanNotes(md) {
+    return String(md || "")
+      .replace(/^#{2,}\s*/gm, "")
+      .replace(/^[-*]\s+/gm, "• ")
+      .replace(/\*\*(.+?)\*\*/g, "$1")
+      .replace(/`([^`]+)`/g, "$1")
+      .trim()
+      .slice(0, 1200);
+  }
+
+  // notifikasi: muncul sekali per versi baru, berisi catatan versi itu
+  function showUpdateToast(ver, notes) {
+    if (toastedVer === ver) return;
+    toastedVer = ver;
+    $("tVer").textContent = "v" + ver;
+    $("tNotes").textContent = notes || "Buka Pengaturan untuk memasang.";
+    $("updToast").hidden = false;
+  }
+  $("tLater").addEventListener("click", () => ($("updToast").hidden = true));
+  $("tOpen").addEventListener("click", () => {
+    $("updToast").hidden = true;
+    showView("settings");
+  });
+  function onUpdate(m) {
+    const txt = $("updText"), chk = $("btnUpdCheck"), ins = $("btnUpdInstall");
+    const row = $("updProgRow"), bar = $("updProg"), dot = $("navUpdDot");
+    if (m.current) $("verText").textContent = "OpenCLD v" + m.current;
+    updBusy = false;
+    chk.disabled = false;
+    ins.disabled = false;
+    row.hidden = true;
+    if (m.state !== "available" && m.state !== "downloading" && m.state !== "installing") $("updNotesRow").hidden = true;
+    switch (m.state) {
+      case "idle":
+        txt.textContent = m.repo ? "Belum dicek." : "Update otomatis tidak aktif di build ini.";
+        chk.hidden = !m.repo;
+        ins.hidden = true;
+        if (m.repo) setTimeout(() => send("update_check", { silent: true }), 3000);
+        break;
+      case "norepo":
+        txt.textContent = "Update otomatis tidak aktif di build ini.";
+        break;
+      case "checking":
+        updBusy = true;
+        chk.disabled = true;
+        txt.textContent = "Memeriksa…";
+        break;
+      case "latest":
+        txt.textContent = "Sudah versi terbaru.";
+        ins.hidden = true;
+        dot.hidden = true;
+        break;
+      case "available":
+        txt.textContent = "Versi baru v" + m.latest + " tersedia." + (m.size ? " (" + (m.size / 1048576).toFixed(1) + " MB)" : "");
+        ins.hidden = false;
+        dot.hidden = false;
+        {
+          const notes = cleanNotes(m.notes);
+          $("updNotesTitle").textContent = "Yang baru di v" + m.latest;
+          $("updNotes").textContent = notes;
+          $("updNotesRow").hidden = !notes;
+          showUpdateToast(m.latest, notes);
+        }
+        addLog("info", "Versi baru v" + m.latest + " tersedia. Buka Pengaturan untuk memasang.");
+        break;
+      case "downloading":
+        updBusy = true;
+        chk.disabled = true;
+        ins.disabled = true;
+        row.hidden = false;
+        bar.style.width = (m.pct || 0) + "%";
+        txt.textContent = "Mengunduh… " + (m.pct || 0) + "%";
+        break;
+      case "installing":
+        updBusy = true;
+        chk.disabled = true;
+        ins.disabled = true;
+        row.hidden = false;
+        bar.style.width = "100%";
+        txt.textContent = "Memasang. OpenCLD akan jalan ulang sendiri…";
+        break;
+      case "error":
+        txt.textContent = m.text || "Gagal memeriksa pembaruan.";
+        break;
+    }
+  }
+  $("btnUpdCheck").addEventListener("click", () => {
+    if (!updBusy) send("update_check", { silent: false });
+  });
+  $("btnUpdInstall").addEventListener("click", () => {
+    if (!updBusy) send("update_install");
   });
 
   // ----- top bar: tarik jendela, min / max / tutup ke tray -----

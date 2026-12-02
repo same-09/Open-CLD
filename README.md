@@ -34,6 +34,19 @@ Hasil: `target\release\opencld.exe`. Butuh Rust + WebView2 (sudah ada di Windows
 - Belum login (`/login`, `/logout`, `/magic-link`, `/restricted`): window/tab Claude ditutup, profile dilewati.
 - Kalau halaman Claude tetap tidak muncul: profile dilewati, tidak ada yang ditutup.
 
+## Satu instance
+
+OpenCLD hanya jalan satu kali. Membuka lagi (shortcut, exe, atau klik dua kali) cuma memunculkan jendela yang sudah jalan. Dipakai port lokal `127.0.0.1:47613` sebagai kunci.
+
+## Update di dalam app
+
+Pengaturan > **Pembaruan** > Cek pembaruan > Unduh dan pasang. App mengambil rilis terbaru dari GitHub Releases (`opencld.exe`), menggantinya, lalu jalan ulang sendiri. Tidak perlu buka browser.
+
+- Butuh rilis dengan tag `v*` (lihat Build di GitHub) dan nomor versi di `Cargo.toml` yang lebih tinggi dari yang terpasang.
+- Nama repo ditanam saat build dari `github.repository`. Build di komputer sendiri (tanpa env `OPENCLD_REPO`) tidak punya update otomatis.
+- Repo harus publik. Exe lama disimpan sebagai `opencld.exe.old`.
+- Tidak bisa update saat proses kirim sedang jalan.
+
 ## Pasang (setup)
 
 Jalankan `OpenCLD-Setup.exe` (atau `opencld.exe` dari mana saja). Kalau belum terpasang, muncul wizard setup (UI HTML/CSS di `ui/setup.*`):
